@@ -8,6 +8,7 @@ project uses [Semantic Versioning](https://semver.org/) (0.x versions may change
 
 ### Added
 - The web interface is available in Spanish and English: it follows the browser language (`navigator.languages`), an EN/ES button switches it and remembers the choice, and `?lang=es` forces it.
+- Standalone Windows `offline-rag.exe` (PyInstaller, one file, PyMuPDF bundled; `packaging/`). The new `Build Windows exe` workflow builds it on `windows-latest`, smoke-tests it (`--help`, `ingest`, `search`, a PDF, `serve` and the page preview), prints its SHA-256, uploads it as a workflow artifact and attaches it to published releases. Run with no arguments (double-click), it opens the web interface, asking first for a folder to index if there is no index. The exe is not code-signed, so SmartScreen or Smart App Control may warn or block it; the installer script remains the recommended way.
 - The web interface shows where it searches: the indexed folders with how many files and passages they hold (new `/api/info`), and says that only those folders are searched.
 
 ### Changed

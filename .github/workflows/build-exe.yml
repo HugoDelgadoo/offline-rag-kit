@@ -1,0 +1,113 @@
+name: Build Windows exe
+
+# Builds a standalone, one-file offline-rag.exe with PyInstaller (packaging/offline-rag.spec),
+# smoke-tests it and uploads it as a workflow artifact. When a GitHub release is published, the
+# exe and its SHA-256 are also attached to that release. The exe is not code-signed.
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install . pyinstaller==6.22.3
+      - name: Build
+        run: python -m PyInstaller --clean --noconfirm packaging/offline-rag.spec
+
+      - name: Smoke test (help, ingest, search, PDF)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = "$PWD\dist\offline-rag.exe"
+          $db = "$env:RUNNER_TEMP\smoke\index.sqlite3"
+          $docs = "$env:RUNNER_TEMP\smoke\docs"
+          New-Item -ItemType Directory -Force $docs | Out-Null
+          Copy-Item eval\corpus\backup-policy.md $docs
+          # A small PDF, so the bundled PyMuPDF is exercised by ingest and the page preview.
+          python -c "import pymupdf, sys; d = pymupdf.open(); d.new_page().insert_text((72, 72), 'Quarterly zephyrine report.'); d.save(sys.argv[1])" "$docs\smoke.pdf"
+          & $exe --help
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $exe --db $db ingest $docs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $out = & $exe --db $db search backup --files
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $out
+          if (-not ($out -match 'backup-policy.md')) { throw 'search did not find backup-policy.md' }
+          $json = (& $exe --db $db --json search zephyrine) -join "`n" | ConvertFrom-Json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ($json.results[0].page -ne 1) { throw 'PDF passage not found' }
+
+      - name: Smoke test (no arguments, no index)
+        shell: pwsh
+        run: |
+          # Double-click mode asks for a folder; with no input it must exit cleanly.
+          $env:OFFLINE_RAG_DB = "$env:RUNNER_TEMP\none\index.sqlite3"
+          '' | & "$PWD\dist\offline-rag.exe"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Smoke test (serve)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $db = "$env:RUNNER_TEMP\smoke\index.sqlite3"
+          $port = 8799
+          $proc = Start-Process -FilePath "$PWD\dist\offline-rag.exe" -ArgumentList @('--db', $db, 'serve', '--port', $port) -PassThru -NoNewWindow
+          try {
+            $page = $null
+            foreach ($i in 1..30) {
+              try { $page = Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$port/"; break } catch { Start-Sleep -Seconds 1 }
+            }
+            if (-not $page -or $page.StatusCode -ne 200) { throw 'serve did not answer on /' }
+            "GET / -> $($page.StatusCode), $($page.RawContentLength) bytes"
+            $hits = Invoke-RestMethod "http://127.0.0.1:$port/api/search?q=zephyrine"
+            $id = $hits.results[0].id
+            $png = Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$port/preview?id=$id"
+            if ($png.Headers['Content-Type'] -ne 'image/png') { throw 'PDF preview is not a PNG' }
+            "GET /preview -> $($png.StatusCode), $($png.RawContentLength) bytes"
+          } finally {
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: SHA-256
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash dist\offline-rag.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  offline-rag.exe" | Set-Content -Encoding ascii -NoNewline dist\offline-rag.exe.sha256
+          "SHA-256: $hash"
+          "Size: $((Get-Item dist\offline-rag.exe).Length) bytes"
+          "SHA-256 of offline-rag.exe: ``$hash``" >> $env:GITHUB_STEP_SUMMARY
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: offline-rag-exe
+          path: |
+            dist/offline-rag.exe
+            dist/offline-rag.exe.sha256
+          if-no-files-found: error
+
+  attach-to-release:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # gh release upload
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: offline-rag-exe
+          path: dist/
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" dist/offline-rag.exe dist/offline-rag.exe.sha256 --clobber --repo "$GITHUB_REPOSITORY"

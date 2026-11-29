@@ -34,6 +34,12 @@ powershell -ExecutionPolicy Bypass -File .\install-windows.ps1
 
 It installs the program in its own private environment (your Python is not modified), adds the `offline-rag` command to your PATH (open a new terminal afterwards) and creates two Start Menu entries: **Offline RAG** (opens the local web page) and **Offline RAG - index a folder** (asks for a folder and indexes it). To remove everything, run `uninstall-windows.ps1`; your documents and your index are kept.
 
+### Standalone .exe (no Python needed)
+
+The [Build Windows exe](https://github.com/HugoDelgadoo/offline-rag-kit/actions/workflows/build-exe.yml) workflow builds a single `offline-rag.exe` (PyInstaller, PyMuPDF included) and tests it on Windows. It is downloadable from that workflow's runs (artifact `offline-rag-exe`) and, from the next release on, attached to each [GitHub release](https://github.com/HugoDelgadoo/offline-rag-kit/releases) together with its SHA-256. It takes the same commands (`offline-rag.exe ingest FOLDER`, `offline-rag.exe search "words"`, `offline-rag.exe serve --open`); double-clicked, it opens the web interface, first asking for a folder to index if there is no index yet.
+
+The exe is **not code-signed**: Windows SmartScreen may warn ("Windows protected your PC") and Smart App Control or App Control policies may block it outright. That is why the installer script above, which runs the program with your own Python, is the recommended way. If you use the exe, check that its SHA-256 matches the one published with it: `Get-FileHash .\offline-rag.exe -Algorithm SHA256`.
+
 ## Quickstart (Windows PowerShell)
 
 Requirements: Python 3.10 or newer.
