@@ -7,8 +7,6 @@ on:
   workflow_dispatch:
   release:
     types: [published]
-  push:  # TEMPORARY: test run before the workflow is on main; remove before merging
-    branches: [claude/serene-cerf-8es1ju]
 
 permissions:
   contents: read

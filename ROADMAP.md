@@ -33,7 +33,7 @@ This roadmap is a plan, not a claim that future capabilities already exist.
 - [x] Fixed per-user default index, so `search` works from any folder
 - [x] Local read-only web interface (`offline-rag serve`, loopback only, Spanish/English)
 - [x] Windows install and uninstall scripts, tested in CI
-- [ ] Standalone `.exe` built in CI
+- [x] Standalone `.exe` built in CI (unsigned; see README)
 
 ## v1.0 — developer and enterprise usability
 - [x] Local web UI (see above)
