@@ -472,12 +472,15 @@ def render_preview(database: str | Path, passage_id: int, full: bool = False) ->
             page = document[int(page_number) - 1]
             clip = page.rect
             if bbox:
-                # Stored in the same (unrotated) space PyMuPDF draws in.
+                # Stored in the unrotated page space that get_text() and annotations use. An annotation
+                # (not draw_rect) is used because draw_rect misplaces the box on a page that is both
+                # rotated and has a crop box that does not start at (0, 0).
                 x0, y0, x1, y1 = (float(n) for n in bbox.split(","))
-                page.draw_rect(
-                    pymupdf.Rect(x0, y0, x1, y1), color=HIGHLIGHT_FILL, fill=HIGHLIGHT_FILL,
-                    fill_opacity=0.35, width=1.2,
-                )
+                mark = page.add_rect_annot(pymupdf.Rect(x0, y0, x1, y1))
+                mark.set_colors(stroke=HIGHLIGHT_FILL, fill=HIGHLIGHT_FILL)
+                mark.set_opacity(0.35)
+                mark.set_border(width=1.2)
+                mark.update()
                 if not full and not page.rotation:
                     clip = pymupdf.Rect(
                         page.rect.x0, max(page.rect.y0, y0 - CONTEXT_POINTS),

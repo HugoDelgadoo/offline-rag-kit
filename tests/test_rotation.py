@@ -63,10 +63,8 @@ class RotatedPageHighlightTests(unittest.TestCase):
     def test_crop_box_without_rotation_highlights_the_text(self):
         self.assertTrue(self.highlight_overlaps_text(0, cropbox=(40, 50, 500, 700)))
 
-    # Known bug, found by this test: with a crop box that does not start at (0, 0) AND a rotated page, the
-    # stored bounding box is in a different coordinate space than the one the preview draws in, so the
-    # highlight lands away from the text. Remove the decorator when it is fixed.
-    @unittest.expectedFailure
+    # Regression: find_tables() resets the crop box of a rotated page, so blocks read after it were shifted
+    # and the highlight landed away from the text.
     def test_crop_box_with_rotation_highlights_the_text(self):
         for rotation in (90, 180, 270):
             with self.subTest(rotation=rotation):
