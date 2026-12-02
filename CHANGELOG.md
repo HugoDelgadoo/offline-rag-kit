@@ -6,6 +6,8 @@ project uses [Semantic Versioning](https://semver.org/) (0.x versions may change
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-02
+
 ### Added
 - The web interface is available in Spanish and English: it follows the browser language (`navigator.languages`), an EN/ES button switches it and remembers the choice, and `?lang=es` forces it.
 - Standalone Windows `offline-rag.exe` (PyInstaller, one file, PyMuPDF bundled; `packaging/`). The new `Build Windows exe` workflow builds it on `windows-latest`, smoke-tests it (`--help`, `ingest`, `search`, a PDF, `serve` and the page preview), prints its SHA-256, uploads it as a workflow artifact and attaches it to published releases. Run with no arguments (double-click), it opens the web interface, asking first for a folder to index if there is no index. The exe is not code-signed, so SmartScreen or Smart App Control may warn or block it; the installer script remains the recommended way.
@@ -15,6 +17,7 @@ project uses [Semantic Versioning](https://semver.org/) (0.x versions may change
 - Web interface polish, following the Web Interface Guidelines: the PDF preview now shows a band of the page around the passage (with a "Show Full Page" toggle; `/preview?id=N&full=1` renders the whole page); the Files view shows the file name and its folder separately; result counts ("5 passages", "2 files"); clearer empty-state and error messages with a next step; visible hover and focus states, a real label, toggle buttons with `aria-pressed` and `aria-expanded`, non-breaking spaces, `theme-color`, touch-friendly buttons, and the search box is focused on load only on devices with a mouse.
 
 ### Fixed
+- The PDF page preview put the highlight in the wrong place on a page that is rotated and also has a crop box that does not start at (0, 0), and the stored coordinates of its passages were shifted (`find_tables()` resets the crop box of a rotated page, and the blocks were read after it). Blocks are now read first, the highlight is drawn as an annotation, and the extractor version is bumped so affected PDFs are re-indexed once. New tests cover rotations 0/90/180/270 and a crop box.
 - The Windows installer starts the program as `python -m offline_rag.cli` from its private environment instead of the `offline-rag.exe` that pip generates, because that unsigned launcher is blocked on PCs with Windows App Control / Smart App Control ("a policy blocked this file"). The `offline-rag` command, the Start Menu entries and the folder picker all use it. (The installer is not part of the PyPI package, so this needs no new release.)
 
 ## [0.1.5] - 2026-11-24
@@ -106,6 +109,7 @@ First public alpha: a retrieval-first prototype for private, local document sear
 - Lexical search only; semantic/vector retrieval is planned (see [ROADMAP](ROADMAP.md)).
 - Single-user prototype, not a hardened multi-user service.
 
+[0.1.6]: https://github.com/HugoDelgadoo/offline-rag-kit/releases/tag/v0.1.6
 [0.1.5]: https://github.com/HugoDelgadoo/offline-rag-kit/releases/tag/v0.1.5
 [0.1.4]: https://github.com/HugoDelgadoo/offline-rag-kit/releases/tag/v0.1.4
 [0.1.3]: https://github.com/HugoDelgadoo/offline-rag-kit/releases/tag/v0.1.3

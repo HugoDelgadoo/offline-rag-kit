@@ -16,7 +16,7 @@ import pymupdf
 SUPPORTED_EXTENSIONS = {".md", ".txt", ".pdf"}
 # Bump when extraction changes, so files indexed by older versions are re-extracted
 # even though their content hash is unchanged. Stored as a prefix of the file hash.
-EXTRACTOR_VERSION = 3
+EXTRACTOR_VERSION = 4
 _HASH_PREFIX = f"x{EXTRACTOR_VERSION}:"
 
 
@@ -104,10 +104,13 @@ def extract_passages(path: Path) -> Iterator[tuple[int, str, str]]:
     if path.suffix.lower() == ".pdf":
         with pymupdf.open(path) as document:
             for page_number, page in enumerate(document, start=1):
+                # Read the text blocks BEFORE looking for tables: find_tables() resets the crop box of a
+                # rotated page, which would shift every block that is read afterwards.
+                blocks = page.get_text("blocks")
                 tables = _table_passages(page)
                 for rect, text in tables:
                     yield page_number, ",".join(f"{n:.1f}" for n in rect), text
-                for block in page.get_text("blocks"):
+                for block in blocks:
                     if len(block) > 6 and block[6] != 0:
                         continue  # Skip image blocks.
                     body = " ".join(join_hyphenated(str(block[4])).split())
