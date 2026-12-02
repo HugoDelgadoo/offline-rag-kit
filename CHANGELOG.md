@@ -6,6 +6,8 @@ project uses [Semantic Versioning](https://semver.org/) (0.x versions may change
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-02
+
 ### Added
 - The web interface is available in Spanish and English: it follows the browser language (`navigator.languages`), an EN/ES button switches it and remembers the choice, and `?lang=es` forces it.
 - The web interface shows where it searches: the indexed folders with how many files and passages they hold (new `/api/info`), and says that only those folders are searched.
@@ -106,6 +108,7 @@ First public alpha: a retrieval-first prototype for private, local document sear
 - Lexical search only; semantic/vector retrieval is planned (see [ROADMAP](ROADMAP.md)).
 - Single-user prototype, not a hardened multi-user service.
 
+[0.1.6]: https://github.com/HugoDelgadoo/offline-rag-kit/releases/tag/v0.1.6
 [0.1.5]: https://github.com/HugoDelgadoo/offline-rag-kit/releases/tag/v0.1.5
 [0.1.4]: https://github.com/HugoDelgadoo/offline-rag-kit/releases/tag/v0.1.4
 [0.1.3]: https://github.com/HugoDelgadoo/offline-rag-kit/releases/tag/v0.1.3
